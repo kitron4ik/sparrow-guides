@@ -565,6 +565,32 @@ function countGambit(cards,table,low=false){
  const sum=cards.reduce((n,[r],i)=>n+(counted[i]?(r===14?11:Math.min(r,10)):0),0)
  return {counted,name,base,mult,sum,wheel,score:(base+sum)*mult,raised:(base+sum+plus)*(mult+more),drink}
 }
+// Перебираем розыгрыши длиной до пяти. При одинаковом счёте сохраняем больше карт.
+function bestGambit(cards,table,low=false,drink=-1,compare=true){
+ if(!cards.length)return null
+ if(cards.length>(compare?8:5)||new Set(cards.map(([r,s])=>r*4+s)).size!==cards.length)throw Error('Проверь раздачу')
+ const ranked=new Map()
+ let wheel=false
+ const calc=indices=>{
+  const result=countGambit(indices.map(i=>cards[i]),table,low)
+  wheel=wheel||result.wheel
+  const i=table.findIndex(a=>a[0]===result.name)
+  const boosted=drink===i
+  const total=boosted?result.raised:result.score
+  const prev=ranked.get(i)
+  if(prev&&(prev.total>total||prev.total===total&&prev.indices.length<=indices.length))return
+  const counted=cards.map((_,j)=>result.counted[indices.indexOf(j)]===true)
+  ranked.set(i,{...result,indices,total,counted,boosted,base:result.base+(boosted?table[i][3]:0),mult:result.mult+(boosted?table[i][4]:0)})
+ }
+ function walk(hand,next){
+  if(hand.length)calc(hand)
+  if(hand.length<5)for(let j=next;j<cards.length;j++)walk([...hand,j],j+1)
+ }
+ if(compare)walk([],0)
+ else calc(cards.map((_,i)=>i))
+ const [first,second]=[...ranked.values()].sort((a,b)=>b.total-a.total||a.indices.length-b.indices.length)
+ return {...first,second,wheel}
+}
 function checkThreshold(rule,parts,raw){
  const [,prop,min,strict,effect]=rule,goal=(strict?'больше ':'от ')+min+'%'
  if(parts!==4)return ['Собрано '+parts+' из 4','Сначала надень все четыре части одного набора. Озарение в эти четыре не входит.']
@@ -602,13 +628,19 @@ function fieldwork(){
   refresh()
  }
  if(!stage)return
- let cards=[],suit=0
+ let cards=[],suit=0,size=5
+ const drink=$('[data-lager]',stage)
+ const modes=$$('[data-size]',stage),spread=$('[data-spread]',stage)
+ const eight=[[10,0],[10,1],[7,2],[7,0],[7,1],[2,0],[11,0],[14,0]]
  const examples=[[[10,0],[10,1],[7,2],[7,3],[14,2]],[[10,0],[10,1],[7,2],[7,3],[7,0]],[[2,0],[6,0],[9,0],[11,0],[14,0]]]
  const goal=$('[data-goal]',stage),low=$('[data-low]',stage),hand=$('.g-hand',stage)
  const clearExample=()=>{for(const b of $$('[data-deal]',stage))b.setAttribute('aria-pressed','false')}
- const legal=r=>cards.length<5&&!cards.some(([a,b])=>a===r&&b===suit)
+ const legal=r=>cards.length<size&&!cards.some(([a,b])=>a===r&&b===suit)
  function refresh(){
-  const result=countGambit(cards,data.scoreTable,low.checked)
+  const result=bestGambit(cards,data.scoreTable,low.checked,+drink.value,size===8)
+  for(const b of modes)b.setAttribute('aria-pressed',String(+b.dataset.size===size))
+  hand.classList.toggle('wide',size===8);spread.hidden=size!==8
+  $('[data-game-hint]',stage).textContent=size===8?'Введи до восьми карт. Выделим лучший ход по очкам и сравним с другой комбинацией. Нажми на карту, чтобы убрать её.':'Выбери пример или очисти стол и добавь до пяти карт. Чтобы убрать карту, нажми на неё.'
   $('.g-wheel',stage).hidden=!result?.wheel
   for(const b of $$('[data-suit]',stage))b.setAttribute('aria-pressed',String(+b.dataset.suit===suit))
   for(const b of $$('[data-rank]',stage)){
@@ -616,7 +648,7 @@ function fieldwork(){
    b.setAttribute('aria-label',data.suits[suit]+' '+b.textContent)
   }
   hand.replaceChildren()
-  for(let i=0;i<5;i++){
+  for(let i=0;i<size;i++){
    const el=document.createElement(cards[i]?'button':'span')
    if(cards[i]){
     const [r,s]=cards[i],label=data.suits[s],value=data.rankNames[r-2]
@@ -632,21 +664,34 @@ function fieldwork(){
   const raw=goal.value.trim(),bad=!!raw&&!/^\d{1,9}$/.test(raw)
   goal.setAttribute('aria-invalid',String(bad))
   if(!result){show(stage,'Рука пуста','Добавь карту или открой пример.');return}
-  const {name,score,base,mult,sum,drink,raised}=result
+  const {name,total:score,base,mult,sum,drink:lager,raised,boosted,second}=result
   const gap=Number(raw)-score, verdict=bad?'Укажи цель целым числом.':!raw?'':gap>0?'До цели ещё '+fmt(gap)+'.':gap===0?'Ровно в цель.':'Сверх цели – '+fmt(-gap)+'.'
-  show(stage,name+' · '+fmt(score),'('+base+' + '+sum+') × '+mult+' = '+fmt(score)+'. '+verdict,'После одного усиления «'+drink+'» – '+fmt(raised)+'.')
+  const chosen=size===8?'Сыграй '+result.indices.map(i=>data.rankNames[cards[i][0]-2]+' ('+data.suits[cards[i][1]].toLowerCase()+')').join(', ')+'. ':''
+  const extra=second?'Ещё вариант – '+second.name.toLowerCase()+' · '+fmt(second.total)+'.':!boosted?'После одного усиления «'+lager+'» – '+fmt(raised)+'.':'Без напитка – '+fmt(result.score)+'.'
+  show(stage,name+' · '+fmt(score)+(boosted?' · «'+lager+'»':''),chosen+'('+base+' + '+sum+') × '+mult+' = '+fmt(score)+'. '+verdict,extra)
  }
  const deal=i=>{for(const b of $$('[data-deal]',stage))b.setAttribute('aria-pressed',String(b.dataset.deal===i));cards=(examples[i]||[]).slice();suit=0;low.checked=false;refresh()}
+ for(const b of modes)b.onclick=()=>{
+  const next=+b.dataset.size
+  if(size===next)return
+  if(next===5&&cards.length>5){
+   const keep=bestGambit(cards,data.scoreTable,low.checked,+drink.value)
+   cards=keep.indices.map(i=>cards[i]);clearExample()
+  }
+  size=next;refresh()
+ }
+ spread.onclick=()=>{clearExample();goal.value='900';cards=eight.slice();low.checked=false;drink.value='-1';suit=0;refresh()}
+ drink.onchange=refresh
  for(const b of $$('[data-deal]',stage))b.onclick=()=>deal(b.dataset.deal)
  for(const b of $$('[data-suit]',stage))b.onclick=()=>{suit=+b.dataset.suit;refresh()}
  for(const b of $$('[data-rank]',stage))b.onclick=()=>{
   const rank=+b.dataset.rank
   if(!legal(rank))return
   clearExample();cards.push([rank,suit]);low.checked=false;refresh()
-  if(cards.length===5)hand.lastElementChild.focus({preventScroll:true})
+  if(cards.length===size)hand.lastElementChild.focus({preventScroll:true})
   else ($$('[data-rank]',stage).find(n=>+n.dataset.rank>rank&&!n.disabled)||$('[data-rank]:not(:disabled)',stage)).focus({preventScroll:true})
  }
- $('[data-fresh]',stage).onclick=()=>{goal.value='';deal(-1)}
+ $('[data-fresh]',stage).onclick=()=>{goal.value='';drink.value='-1';deal(-1)}
  goal.oninput=low.onchange=refresh
  deal('0')
 }
@@ -725,6 +770,14 @@ function setupHeroes(){
   for(const b of buttons)b.onclick=()=>set(b.dataset.choice)
   set('0')
  }
+ const swap=$('[data-look]',root)
+ if(swap)swap.onclick=()=>{
+  const alt=swap.getAttribute('aria-pressed')!=='true'
+  swap.setAttribute('aria-pressed',String(alt))
+  const zoom=$('[data-zoom]',root),img=$('img',zoom)
+  img.src=zoom.dataset.zoom='assets/full-detective'+(alt?'-m':'')+'.webp'
+  img.alt='Детектив · '+(alt?'мужской':'женский')+' образ · Silver Palace'
+ }
  const id=root.dataset.hero,db=data.inventory,body=$('[data-supplies]',root)
  const start=$('[data-cur] select',root),end=$('[data-end] select',root),paid=$('[data-break] input',root),motif=$('[data-motif] select',root)
  let kind='level',range=[]
@@ -792,6 +845,11 @@ function lookup(s){
  }
  const intents=[
   [/^(?:алый гамбит|гамбит|scarlet gambit)$/,'gambit',''],
+  [/(?:напитк|пиво|шанди|двойной солод|единство|тройной хмель|пять лун|амбрози|гамбит.*комбинаци)/,'gambit','drinks'],
+  [/информатор|свидетел.*гамбит|гамбит.*(?:свидетел|связк|комбо)|корона доверия|коронация|корона семь|семейные узы/,'gambit','builds'],
+  [/сургучны|гамбит.*печат/,'gambit','seals'],
+  [/колод.*гамбит|гамбит.*колод|одинокий шип|чистое сердце/,'gambit','decks'],
+  [/салоны|алый финал|алые глубины/,'gambit','table'],
   [/флеш|фулл хаус|очки.*гамбит|гамбит.*(?:очк|счет|кальк)|стрит флеш|комбинаци.*карт/,'gambit','route'],
   [/^(?:радар|радар опасности|опасная личность|разоблачение|разоблачение опасных существ)$/,'radar',''],
   [/^(?:арты|артефакты?|снаряжение|реквизит|сеты?)$/,'artifacts',''],
