@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" fill="none" stroke-linecap="round" stroke-linejoin="round">
+<defs>
+<linearGradient id="brass" x2=".28" y2="1"><stop stop-color="#fff3ba"/><stop offset=".25" stop-color="#db9e51"/><stop offset=".46" stop-color="#9d593c"/><stop offset=".75" stop-color="#ffdc97"/><stop offset="1" stop-color="#bf7e44"/></linearGradient>
+<linearGradient id="china"><stop stop-color="#aa7971"/><stop offset=".27" stop-color="#fff1d2"/><stop offset=".55" stop-color="#fff7df"/><stop offset="1" stop-color="#b38869"/></linearGradient>
+<linearGradient id="glass" x2=".74" y2=".8"><stop stop-color="#e0f7fa" stop-opacity=".85"/><stop offset=".35" stop-color="#91c5da" stop-opacity=".64"/><stop offset="1" stop-color="#243b65" stop-opacity=".65"/></linearGradient>
+</defs>
+<g stroke="url(#brass)" stroke-width="3">
+<ellipse cx="92" cy="145" rx="74" ry="19" fill="url(#china)"/><ellipse cx="92" cy="144" rx="57" ry="11" fill="#192b4b"/>
+<path d="M37 97C-3 72 9 125 46 122" stroke="url(#china)" stroke-width="9"/>
+<path d="M33 84Q37 129 74 138L68 145Q92 151 115 145L108 138Q148 125 150 84Z" fill="url(#china)"/>
+<path d="M37 99Q95 124 146 99L142 109Q91 132 41 110Z" fill="#1e355c" stroke-width="2"/>
+<ellipse cx="91.5" cy="84" rx="58.5" ry="14" fill="#f3cc94"/><ellipse cx="91" cy="86" rx="51" ry="9" stroke="none" fill="#5f2c29"/>
+<path d="M59 85Q75 79 92 81" stroke="#eaad72" stroke-width="2"/>
+<path d="M60 63C75 50 42 46 61 29M81 63C103 48 59 39 85 16" stroke="#ffe8be" opacity=".8"/>
+<path d="M149 93L176 152" stroke="#171e38" stroke-width="12"/><path d="M151 99L176 152" stroke-width="8"/><path d="M156 111L174 148" stroke="#6b3038" stroke-width="6"/>
+<circle cx="137" cy="66" r="36" stroke="#152945" stroke-width="8" fill="url(#glass)"/><circle cx="137" cy="66" r="36" stroke-width="5"/><path d="M112 58Q119 40 136 40" stroke="#fff9e3" stroke-width="3"/>
+</g><path fill="#f7db9c" d="M35 41l3 9 8 3-8 3-3 9-3-9-8-3 8-3zM129 154l3 10 9 3-9 3-3 10-3-10-9-3 9-3z"/></svg>

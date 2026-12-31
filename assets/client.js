@@ -257,6 +257,17 @@ function benthamStock(start,hits,guards){
  const gross=start+2*hits,before=Math.min(gross,6),left=before-guards
  return {before,left,over:Math.max(gross-6,0),ready:left===6,valid:left>=0}
 }
+function cinderHeat(start,next){
+ const trace=[]
+ let total=start,slot=next
+ while(total<120 && trace.length<4){
+  const gain=slot===4?60:20
+  total=Math.min(120,total+gain)
+  trace.push({slot,total})
+  slot=slot%4+1
+ }
+ return trace
+}
 function calculators(){
  const c=$('[data-calc]')
  if(!c)return
@@ -305,7 +316,12 @@ function calculators(){
    }
    nums[x.name]=+raw
   }
-  if(key==='banner'){
+  if(key==='cinderella'){
+   const v=nums.heat,steps=cinderHeat(v,+el.next.value),n=steps.length
+   if(!n)return report('Уже 120 из 120','Удерживай базовую атаку. Приём потратит весь перегрев.',120,120)
+   const pos=steps.map(s=>s.slot+'-й → '+s.total).join('   ·   ')
+   report('Ещё '+n+' '+plural(n,['попадание','попадания','попаданий'])+' до 120',pos+'. Как только шкала заполнится, удерживай базовую атаку. Считаем попадания без промахов, пока действует закалка.'+(steps.some((s,i)=>i>0&&s.slot===1)?' Понадобится начало следующей серии.':''),v,120)
+  }else if(key==='banner'){
    const {used,shots,gems}=nums,{need,max,price,missing}=budget(chosen(),used,shots,gems)
    report('До гаранта – максимум '+need+' '+plural(need,['попытка','попытки','попыток']),
     (price?'После выстрелов понадобится до '+nf(price)+' кр. ':'Выстрелов уже достаточно. ')+(missing?'Не хватает '+nf(missing)+' кр.':'В запасе останется минимум '+nf(gems-price)+' кр.')+' Это расчёт на одну копию.',used,max)
@@ -387,6 +403,150 @@ function calculators(){
  show()
 }
 
+;(()=>{
+ const key='sparrow.guide.v1.coffeecase'
+ const ready=new WeakSet()
+ const norm=s=>s.toLowerCase().replace(/ё/g,'е').trim()
+ let backup=[]
+ function mount(){
+  const root=document.querySelector('.coffee-case')
+  if(!root||ready.has(root))return
+  ready.add(root)
+  const one=s=>root.querySelector(s),all=s=>[...root.querySelectorAll(s)]
+  const boxes=all('[data-cc-found]'),rows=all('[data-cc-row]'),find=one('[data-cc-search]'),miss=one('[data-cc-missing]')
+  const saveLine=one('[data-cc-save]'),clear=one('[data-cc-clear]')
+  const local='Отметки хранятся в этом браузере.'
+  saveLine.textContent=local
+  let stored
+  try{stored=JSON.parse(localStorage.getItem(key))}
+  catch{stored=backup;saveLine.textContent='Отметки доступны до закрытия страницы.'}
+  for(const item of boxes)item.checked=Array.isArray(stored)&&stored.includes(item.dataset.ccFound)
+  function save(){
+   backup=boxes.filter(b=>b.checked).map(b=>b.dataset.ccFound)
+   try{localStorage.setItem(key,JSON.stringify(backup));saveLine.textContent=local}
+   catch{saveLine.textContent='Отметки доступны до закрытия страницы.'}
+  }
+  function filter(){
+   const query=norm(find.value).split(/\s+/)
+   let visible=0
+   rows.forEach((row,i)=>{
+    const words=norm(row.dataset.ccWords)
+    row.hidden=(miss.checked&&boxes[i].checked)||!query.every(q=>words.includes(q))
+    if(!row.hidden)visible++
+   })
+   const empty=one('[data-cc-empty]')
+   empty.hidden=visible!==0
+   empty.querySelector('p').textContent=boxes.every(b=>b.checked)&&miss.checked?'Все семь улик отмечены.':'Совпадений нет. Попробуй короткое слово или убери фильтр.'
+  }
+  function stats(){
+   const count=boxes.filter(b=>b.checked&&b.dataset.ccFound!=='talk').length
+   const talk=Number(one('[data-cc-found="talk"]').checked)
+   one('[data-cc-count]').textContent='Осмотр '+count+'/6 · Разговор '+talk+'/1'
+   one('progress').value=count+talk
+   one('[data-cc-status]').textContent=count===6
+    ?(talk?'Все семь отмечены. Если дело ещё открыто, перейди к доске.':'Осталось расспросить Гинкго за стойкой.')
+    :count===5?'Одна точка осталась. Выбери «Только пропущенные».':'Отмечай найденные в игре карточки. Для каждой есть два уровня подсказки.'
+   clear.disabled=count+talk===0
+   clear.textContent='Сбросить отметки'
+   filter()
+  }
+  boxes.forEach(b=>b.addEventListener('change',()=>{
+   save();stats()
+   if(miss.checked&&b.checked)(boxes.find(i=>!i.closest('[data-cc-row]').hidden)||miss).focus({preventScroll:true})
+  }))
+  find.addEventListener('input',filter)
+  miss.addEventListener('change',filter)
+  one('[data-cc-all]').onclick=()=>{miss.checked=false;find.value='';filter();find.focus({preventScroll:true})}
+  clear.onclick=()=>{
+   if(clear.textContent!=='Подтвердить сброс'){clear.textContent='Подтвердить сброс';return}
+   boxes.forEach(b=>b.checked=false)
+   all('[data-cc-row] details').forEach(d=>d.open=false)
+   miss.checked=false;find.value='';save();stats()
+  }
+  clear.addEventListener('blur',()=>{clear.textContent='Сбросить отметки'})
+  stats()
+  function show(id){
+   for(const p of all('[data-cc-panel]'))p.hidden=p.dataset.ccPanel!==id
+   for(const b of all('[data-cc-nav]'))b.setAttribute('aria-pressed',String(b.dataset.ccNav===id))
+  }
+  all('[data-cc-nav]').forEach(b=>b.onclick=()=>show(b.dataset.ccNav))
+  all('[data-cc-next]').forEach(b=>b.onclick=()=>{
+   show(b.dataset.ccNext)
+   const nav=one('[data-cc-nav][aria-pressed="true"]')
+   nav.focus({preventScroll:true});nav.scrollIntoView?.({block:'nearest'})
+  })
+  all('[data-cc-stage]').forEach(b=>b.onclick=()=>{
+   for(const item of all('[data-cc-stage]'))item.setAttribute('aria-pressed',String(item===b))
+   for(const tip of all('[data-cc-tip]'))tip.hidden=tip.dataset.ccTip!==b.dataset.ccStage
+  })
+
+  // Доска моделирует выбранную версию. Отметки осмотра меняет только читатель.
+  const cards=all('[data-cc-card]'),check=one('[data-cc-test]'),back=one('[data-cc-back]')
+  const question=one('[data-cc-question]'),text=one('[data-cc-message]'),prompts=one('[data-cc-prompts]')
+  const picked=new Set()
+  let phase
+  function select(message){
+   const required=phase==='pair'?2:1,full=picked.size===required
+   for(const b of cards){
+    const selected=picked.has(b.dataset.ccCard)
+    b.setAttribute('aria-pressed',String(selected));b.disabled=full&&!selected
+   }
+   check.disabled=!full
+   text.textContent=message||(full?'Выбор готов. Чтобы заменить карточку, нажми на неё ещё раз.':phase==='pair'?'Выбери две улики. Выбрано '+picked.size+' из 2.':'Выбери одну улику.')
+   one('[data-cc-found-pair]').textContent=cards.filter(b=>picked.has(b.dataset.ccCard)).map(b=>b.textContent).join(' + ')
+  }
+  function step(next,first=false){
+   phase=next
+   const pair=next==='pair',last=next==='last',done=!pair&&!last
+   picked.clear()
+   one('[data-cc-title]').textContent={
+    pair:'Что произошло с посетительницей?',
+    last:'Как можно было предугадать её выбор чашки?',
+    true:'Ловушка для левши · верная версия',
+    other:'Трагедия с тортом · другая версия'
+   }[next]
+   prompts.hidden=done;check.hidden=done
+   one('[data-cc-cards]').hidden=done
+   back.textContent=done?'Проверить другую версию':pair?'Снять выбор':'К первой паре'
+   check.textContent=pair?'Проверить пару':'Проверить улику'
+   for(const d of prompts.querySelectorAll('details'))d.open=false
+   for(const d of all('[data-cc-route]'))d.hidden=(d.dataset.ccRoute==='last')!==last
+   one('[data-cc-hint]').textContent=pair?'Начни с того, что почувствовал при осмотре Элеоноры. С чем за столиком можно это связать? Есть две версии.':'Чем отличаются следы на чашках? Какая деталь на Элеоноре подскажет, какой рукой она держит чашку?'
+   for(const b of cards)b.hidden=last&&['smell','cup'].includes(b.dataset.ccCard)
+   select()
+   if(done){
+    text.textContent=next==='true'?'Часы на правом запястье подсказали детективу, что Элеонора левша. Следы помады по разные стороны от ручек объясняют, почему пострадала лишь одна гостья. Изложи вывод Кэтрин и поговори с обеими дамами на улице. Так открывается «Алый яд».':'Обе гостьи попробовали одинаковый десерт. Версия с тортом даёт отдельный финал и не открывает «Алый яд». Чтобы увидеть другую развязку в игре, изложи вывод, вернись к делу и выбери «Начать заново».'
+    one('[data-cc-found-pair]').textContent=next==='true'?'Запах + чашки → часы':'Запах + торт'
+   }
+   if(!first){question.focus({preventScroll:true});question.scrollIntoView?.({block:'nearest'})}
+  }
+  for(const b of cards)b.onclick=()=>{
+   const id=b.dataset.ccCard
+   if(picked.has(id))picked.delete(id)
+   else picked.add(id)
+   select()
+  }
+  back.onclick=()=>step('pair')
+  check.onclick=()=>{
+   if(phase==='pair'&&picked.has('smell')){
+    if(picked.has('cup'))return step('last')
+    if(picked.has('cake'))return step('other')
+   }
+   if(phase==='last'&&picked.has('watch'))return step('true')
+   select(phase==='pair'?'Эта пара не открывает развязку. Сними одну карточку и замени её или раскрой намёк.':'Эта улика не объясняет выбор чашки. Сними её и проверь ещё одну.')
+   question.focus({preventScroll:true});question.scrollIntoView?.({block:'nearest'})
+  }
+  step('pair',true)
+ }
+ // При просмотре с диска оболочка меняет содержимое main без загрузки документа.
+ function boot(){
+  mount()
+  if(location.protocol==='file:'&&document.querySelector('main'))new MutationObserver(mount).observe(document.querySelector('main'),{childList:true})
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true})
+ else boot()
+})();
+
 const clean=s=>s.toLowerCase().replaceAll('ё','е').replace(/[^a-zа-я0-9/]+/gi,' ').trim()
 function lookup(s){
  const terms=clean(s).split(' ').filter(x=>x.length>1&& !['на','не','по','из','где','как','что','без','кто','при','для','мой','уже','это','после','найти','меня','или','мне','когда'].includes(x))
@@ -403,11 +563,13 @@ function lookup(s){
   [/(?:б[еэ]нтам.*(?:один|одиноч|единичн|атак|удар|зажать|режим))|(?:одиночн|единичн).*бентам/,'bentham','touch'],
   [/(?:ликвидны|договорно).*(?:актив|круг)|(?:бентам.*(?:актив|серия|расчет|калькулят|парир))/,'bentham','route'],
   [/^(?:золушка|золушка гайд|cinderella)$/,'cinderella',''],
-  [/карет[аыеу]|золушк.*перегрев/,'cinderella','carriage'],
+  [/перегрев|золушк.*(?:120|сколько удар|зажать)/,'cinderella','route'],
+  [/карет[аыеу]/,'cinderella','carriage'],
   [/^детектив$|^detective$/,'detective',''],
   [/^фирто$|^firtho$|^фирта$/,'firto',''],
   [/фирто.*леч|сыворотк/,'firto','serum'],
-  [/кофейник|разные судьбы/,'writer','nextcase'],
+  [/улики.*кофейник|кофейник.*улик|(?:рупор|кофе).*5\/6|помад|чашк.*кофе/,'coffeecase','route'],
+  [/кофейник|разные судьбы|дело.*рупор/,'coffeecase',''],
   [/^кофейн[яиюе]$|^смены в кофейне$/,'coffee',''],
   [/кошачий побег|^кошк[иау]$/,'cats',''],
   [/витраж|восстановление руин/,'ruins',''],

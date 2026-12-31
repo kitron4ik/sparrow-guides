@@ -620,3 +620,63 @@ figcaption a{color:var(--wine);text-decoration:underline;text-underline-offset:3
  .box-options button{font-size:14px;padding:10px 12px}
  :is(.hero-portrait,.banner-alf,.banner-leveling,.banner-gear)>img{height:100%;object-position:right top}
 }
+
+.coffee-case{
+ --coffee-paper:#fffdf6;
+ --coffee-brass:#c6a674;
+ min-width:0;
+ font-variant-numeric:tabular-nums;
+ line-height:1.5;
+ overflow-wrap:anywhere;
+}
+.coffee-case .cc-nav,.coffee-case .cc-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.coffee-case .cc-nav{grid-template-columns:repeat(3,minmax(0,1fr));padding:4px;background:#efe5d0;border-radius:10px;margin-bottom:16px;gap:3px}
+.coffee-case button{font-size:14px;line-height:1.35;font-weight:600;min-height:44px;border-radius:7px;padding:10px 12px}
+.coffee-case .cc-nav button{padding-inline:3px}
+.coffee-case .cc-grid button{border:1px solid var(--line);background:var(--coffee-paper);text-align:left}
+.coffee-case .cc-grid button[aria-pressed=true],.coffee-case .cc-main{background:var(--wine);color:var(--coffee-paper);border-color:var(--wine)}
+.coffee-case .cc-nav [aria-pressed=true]{color:#ffeac4;background:#1a2a46;box-shadow:0 2px 6px #19182c28}
+.coffee-case button:disabled{opacity:.6;cursor:default}
+.coffee-case :is(button,input,summary,.cc-note):focus-visible{outline:3px solid #278c87;outline-offset:2px}
+.coffee-case .cc-note{margin:14px 0;padding:17px 20px;background:linear-gradient(112deg,#16223d,#2f405a);color:#fff7e6;border-radius:9px;font-size:15px;scroll-margin-block:14px}
+.coffee-case .cc-note strong{display:block;color:#ffe1a6;font:700 clamp(24px,3vw,30px)/1.07 var(--display);margin-bottom:8px}
+.coffee-case .cc-note p{margin:8px 0}
+.coffee-case .cc-note [data-cc-found-pair]{color:var(--gold);font-size:14px}
+.coffee-case .cc-note :is(button,a){color:#ffe1a6;padding:6px 0;text-align:left;display:inline-flex;align-items:center;min-height:44px;font-size:15px;font-weight:600;text-decoration:underline;text-underline-offset:4px}
+.coffee-case .cc-note progress{display:block;margin:10px 0;width:100%;height:6px;appearance:none;border:0;border-radius:3px;overflow:hidden;background:#596780}
+.coffee-case .cc-note progress::-webkit-progress-bar{background:#596780}
+.coffee-case .cc-note progress::-webkit-progress-value{background:var(--gold)}
+.coffee-case .cc-note progress::-moz-progress-bar{background:var(--gold)}
+.coffee-case .cc-search{font-weight:600;font-size:14px}
+.coffee-case .cc-filter,.coffee-case .cc-row label{display:flex;align-items:center;gap:10px;min-height:48px;cursor:pointer}
+.coffee-case .cc-filter{font-size:14px;margin:3px 0}
+.coffee-case .cc-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;border-top:1px solid var(--line);padding:7px 0;gap:4px}
+.coffee-case .cc-row label{flex:1 1 124px;font-size:15px;line-height:1.35;min-width:0}
+.coffee-case .cc-row label small{font-size:11px;color:var(--soft);letter-spacing:.035em;text-transform:none;margin-bottom:2px}
+.coffee-case .cc-row label:has(:checked) span{color:#2c6259}
+.coffee-case summary{gap:7px;text-align:left;color:var(--wine);font-size:14px}
+.coffee-case summary:after{content:'+';font-size:19px}
+.coffee-case details[open]>summary:after{content:'−'}
+.coffee-case .cc-row>details[open]{flex-basis:100%}
+.coffee-case .cc-help,.coffee-case [data-cc-prompts] details details{padding:9px 13px;background:#f4ebd8;border-left:3px solid var(--coffee-brass);font-size:14px}
+.coffee-case .cc-help p,.coffee-case [data-cc-prompts] p{margin:5px 0 8px}
+.coffee-case [data-cc-prompts]>details{border-top:1px solid var(--line)}
+.coffee-case [data-cc-prompts] details details{margin-top:7px;padding-block:4px}
+.coffee-case .cc-actions{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:7px;margin:13px 0 5px}
+.coffee-case [data-cc-save]{font-size:13px;color:var(--soft)}
+.coffee-case [data-cc-all]{border:1px solid var(--line);color:var(--wine)}
+@media(hover:hover){
+ .coffee-case .cc-grid button:not(:disabled):hover,.coffee-case [data-cc-all]:hover{border-color:var(--wine)}
+ .coffee-case .cc-nav button[aria-pressed=false]:hover{background:#fffaf0}
+ .coffee-case .cc-note :is(button,a):hover{color:white}
+}
+@media(max-width:590px){
+ .coffee-case .cc-note{padding:15px;font-size:14px}
+ .coffee-case .cc-grid{gap:6px}
+ .coffee-case .cc-grid button{padding:9px}
+ .coffee-case .cc-actions button{flex-grow:1;padding-inline:8px}
+}
+@media(max-width:370px){
+ .coffee-case .cc-grid{grid-template-columns:minmax(0,1fr)}
+ .coffee-case .cc-nav button{font-size:13px}
+}
