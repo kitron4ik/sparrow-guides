@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" fill="none" stroke-linecap="round" stroke-linejoin="round"><defs>
+<linearGradient id="gold" x2=".28" y2="1"><stop stop-color="#fff5c3"/><stop offset=".23" stop-color="#edbc71"/><stop offset=".48" stop-color="#9d593c"/><stop offset=".75" stop-color="#ffdc97"/><stop offset="1" stop-color="#aa6845"/></linearGradient>
+<linearGradient id="blue" x2=".72" y2=".84"><stop stop-color="#add5ea"/><stop offset=".52" stop-color="#426083"/><stop offset="1" stop-color="#182644"/></linearGradient>
+<linearGradient id="paper"><stop stop-color="#cba673"/><stop offset=".22" stop-color="#fff6cb"/><stop offset=".55" stop-color="#edd4a1"/><stop offset="1" stop-color="#b47e57"/></linearGradient></defs>
+<g fill="#f3da90"><path d="M24 25 26 33 34 35 26 37 24 45 22 37 14 35 22 33ZM171 116 174 127 185 130 174 133 171 144 168 133 157 130 168 127Z"/><circle cx="160" cy="23" r="2"/><circle cx="24" cy="159" r="2"/></g><g transform="rotate(-13 101 103)" stroke="url(#gold)" stroke-width="2">
+ <path d="M45 53 167 47 161 159Q160 172 149 172H43Z" fill="#885745"/>
+ <path d="M34 33H151V158Q151 171 166 171H47Q34 171 34 159Z" fill="url(#paper)"/>
+ <path d="M44 43H141V158H44ZM44 78H141M44 82H141M44 120H141" stroke="#784934" stroke-width="1"/>
+ <path d="M50 90H87V113H50Z" fill="#885543" stroke="none"/>
+ <path d="M54 110 64 101 68 105 78 96 85 110Z" fill="#deb47a" stroke="none"/>
+ <path d="M94 91h39m-39 6h39m-39 6h32m-32 6h39m-83 18h36m8 0h39m-83 6h36m8 0h39m-83 6h31m13 0h39m-83 6h36m8 0h32" stroke="#654537" stroke-width="2"/>
+ <text x="92" y="69" text-anchor="middle" fill="#4a3030" stroke="none" font-family="Georgia,serif" font-size="17" font-weight="bold">Воробей</text>
+ </g><g transform="rotate(28 139 90)"><path fill="url(#blue)" stroke="url(#gold)" d="M142 13Q107 44 115 102L126 95 117 112 139 144Q173 108 166 72L154 81 165 61Q161 34 142 13Z"/><path d="M141 36 137 177M137 102l20-15M138 118l-15-16" stroke="url(#gold)" stroke-width="3"/></g></svg>

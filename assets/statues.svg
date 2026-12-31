@@ -1,0 +1,94 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" viewBox="0 0 200 200" fill="none" stroke-linecap="round" stroke-linejoin="round">
+ <defs>
+  <linearGradient id="stone" x2=".8" y2="1">
+   <stop stop-color="#fff5c8"/><stop offset=".24" stop-color="#b9ced4"/><stop offset=".53" stop-color="#76889f"/><stop offset=".77" stop-color="#415070"/><stop offset="1" stop-color="#19223d"/>
+  </linearGradient>
+  <linearGradient id="shade" x2=".82" y2=".51">
+   <stop stop-color="#8ba9b2"/><stop offset=".36" stop-color="#536381"/><stop offset=".75" stop-color="#253452"/><stop offset="1" stop-color="#17223c"/>
+  </linearGradient>
+  <linearGradient id="trim" x2=".33" y2="1">
+   <stop stop-color="#ffffe1"/><stop offset=".32" stop-color="#fddea1"/><stop offset=".72" stop-color="#b0804d"/><stop offset="1" stop-color="#6b483c"/>
+  </linearGradient>
+  <radialGradient id="fire">
+   <stop stop-color="#ffffcd"/><stop offset=".22" stop-color="#ffe89c" stop-opacity=".85"/><stop offset=".48" stop-color="#ffb356" stop-opacity=".36"/><stop offset="1" stop-color="#f28648" stop-opacity="0"/>
+  </radialGradient>
+  <radialGradient id="halo">
+   <stop stop-color="#7edcc9" stop-opacity=".42"/><stop offset="1" stop-color="#59a9bc" stop-opacity="0"/>
+  </radialGradient>
+  <linearGradient id="rose" x2=".65" y2=".88">
+   <stop stop-color="#ffd8b6"/><stop offset=".42" stop-color="#ff9096"/><stop offset="1" stop-color="#b03466"/>
+  </linearGradient>
+  <path id="petal" d="M0 0Q-7-3-7-11C-5-14-2-10 0-12C5-13 6-7 0 0Z" fill="url(#rose)"/>
+  <path id="glint" d="M0-6Q.6-.4 3.8 0Q.5.4 0 6Q-.6.4-3.8 0Q-.6-.4 0-6Z" fill="#ffefb6"/>
+ </defs>
+ <ellipse cx="106" cy="99" rx="89" ry="92" fill="url(#halo)"/>
+ <g stroke="#dbb674" opacity=".55" stroke-width=".66">
+  <path d="M55 111A65 65 0 1 1 175 126M97 27Q129 15 158 39M165 46Q183 65 184 90"/>
+  <path d="M123 12L125 18L132 21L125 23L123 30L121 23L115 21L121 18Z"/>
+ </g>
+ <g fill="#e1cf9d">
+  <circle cx="87" cy="27" r="1.2"/><circle cx="156" cy="31" r="1"/><circle cx="170" cy="52" r="1.5"/><circle cx="177" cy="118" r="1.6"/><circle cx="58" cy="129" r="1"/><circle cx="44" cy="115" r="1.5"/>
+ </g>
+ <g stroke="#253249" stroke-width="1.3">
+  <path d="M60 158L130 151L170 159L181 170L177 181L107 191L47 182L47 173L57 166Z" fill="url(#stone)"/>
+  <path d="M55 166L112 172L176 166L177 173L110 185L50 177Z" fill="url(#shade)"/>
+  <path d="M62 155L164 155L176 163L174 169L112 178L54 171L53 165Z" fill="url(#stone)"/>
+ </g>
+ <g stroke="#f4d893">
+  <path d="M48 174L109 183L179 172M56 165L111 172L172 164" stroke-width="1.3"/>
+  <path d="M59 168L102 174M119 174L164 168" opacity=".54"/>
+  <path d="M111 171L116 177L110 184L104 177Z" fill="url(#trim)"/>
+ </g>
+ <path d="M113 88Q95 89 83 105L61 65L50 68Q60 119 83 132L120 115Z" fill="url(#shade)" stroke="#27334a"/>
+ <path d="M64 82Q69 97 82 109L98 99Q81 116 79 114Q72 109 64 82Z" fill="#a9c2c6"/>
+ <path d="M86 56Q91 32 110 33Q132 35 135 71L124 103L102 98L104 83L94 78Z" fill="#25324d"/>
+ <!-- The carved face catches the light under the hood. -->
+ <path d="M108 43Q97 44 95 54L94 59L89 65Q88 67 92 67L91 70L93 71L92 73L94 74Q92 82 104 79L105 91L118 76L115 53Z" fill="url(#stone)" stroke="#394358" stroke-width=".8"/>
+ <path d="M94 61L90 65L94 66M94 68L98 61L104 59L98 68L94 71M95 74L100 73L96 78" fill="#f3dcab"/>
+ <path d="M95 59Q99 61 102 58M95 57L101 56M93 71L96 71" stroke="#374054" stroke-width=".9"/>
+ <path d="M101 80L110 71L108 80L104 89L104 80Z" fill="#4a5771"/>
+ <path d="M96 51Q109 42 110 57L107 72L118 60L113 42Z" fill="#374765"/>
+ <!-- Folded veil, carved mantle and kneeling skirt. -->
+ <path d="M87 58Q90 38 107 33C128 26 135 49 139 60Q145 72 157 81L149 85C160 99 154 120 175 135L167 138L177 154Q170 164 152 160L115 166Q89 158 74 164L64 162Q77 155 79 145C70 130 72 119 87 117L110 111L116 95L101 101Q110 88 114 70Q115 55 107 47Q99 44 87 58Z" fill="url(#stone)" stroke="#33415b" stroke-width="1.4"/>
+ <path d="M89 54Q104 28 120 36Q105 31 94 49Q108 32 126 43Q111 31 89 54Z" fill="#fff1cd"/>
+ <path d="M91 53Q107 38 116 53C125 68 111 86 110 88L130 78Q124 89 109 94L103 98Q118 73 111 55Q107 39 91 53Z" fill="#e5dfc2"/>
+ <path d="M118 40Q135 51 142 75L132 69L141 80L151 80Q139 68 133 55Z" fill="#304060"/>
+ <path d="M118 48Q134 70 115 83Q139 71 118 48Z" fill="#485979"/>
+ <path d="M93 52Q110 32 119 54C124 68 115 82 108 90Q123 87 133 76" stroke="url(#trim)" stroke-width="1.7"/>
+ <path d="M99 42Q117 30 126 48M126 54Q131 67 126 73M132 45Q138 67 157 81L149 85" stroke="#bdd5d6" stroke-width=".94"/>
+ <path d="M145 83Q132 95 136 119Q127 113 128 91L121 99Q115 112 112 122L119 128Q125 121 131 111C129 136 120 147 106 156Q130 153 145 141L137 152L119 163L171 158L176 153L164 138L174 135Q157 126 154 102Z" fill="url(#shade)"/>
+ <path d="M146 91Q144 121 168 139Q153 137 144 123L149 138Q138 129 139 111ZM131 99Q141 138 119 150Q130 133 131 99ZM133 156Q151 147 149 131Q155 141 167 144Q153 148 147 142Q149 148 133 156Z" fill="#1e2b47"/>
+ <path d="M137 92Q127 139 156 144M146 90Q149 120 172 135M136 125C138 144 122 149 111 154M151 148L173 153L162 154" stroke="#96b6c4" stroke-width="1.15"/>
+ <path d="M144 89C158 106 153 124 173 134L164 137L175 153C158 150 142 160 127 158" stroke="url(#trim)" stroke-width="1.5"/>
+ <path d="M118 114Q109 108 92 114Q70 115 76 139Q83 153 64 162C80 156 93 164 108 165Q121 165 136 154Q122 155 119 147Q127 133 118 114Z" fill="url(#stone)"/>
+ <path d="M75 132Q76 110 112 116C83 118 84 125 82 145L76 153L79 141Z" fill="#e6dec4"/>
+ <path d="M92 121Q86 132 82 151L73 158L86 153L92 136Q93 153 83 157L96 160Q106 135 102 121Q111 135 99 161Q122 159 126 155Q105 158 116 119Z" fill="url(#shade)"/>
+ <path d="M92 132Q89 143 91 151M100 121Q93 142 95 151M115 144Q108 153 112 154M76 157Q106 166 119 162" stroke="#c1d0cd" stroke-width=".92"/>
+ <!-- Lifted wrist and the carved folds of the hanging sleeve. -->
+ <path d="M124 89C108 77 103 93 88 105L60 70L51 75L67 116L86 129L101 122L105 133Q124 124 129 104Q133 94 124 89Z" fill="url(#stone)" stroke="#3b465c" stroke-width="1.1"/>
+ <path d="M52 74L57 69L90 108Q107 87 116 90Q105 94 87 117Z" fill="#dfdec7"/>
+ <path d="M68 97L86 119L78 108L92 116L110 98L103 111L119 95Q113 111 102 117Q110 115 124 101Q116 117 107 123L114 121L104 132L104 119L87 127L70 116Z" fill="url(#shade)"/>
+ <path d="M58 78L68 94M74 97L88 113L104 100M86 123Q100 119 111 106M113 124Q126 109 128 100" stroke="#b3cdd5"/>
+ <path d="M56 84L65 77L69 82L58 89Z" fill="url(#trim)"/>
+ <path d="M58 73L52 78L46 65L40 61Q37 58 45 60L52 62L55 58L59 60L56 66Z" fill="url(#stone)" stroke="#535669" stroke-width=".8"/>
+ <path d="M49 66L41 61M55 63L56 69" stroke="#f1debe"/>
+ <path d="M58 71L61 64L69 59L65 68L63 74Z" fill="url(#stone)"/>
+ <path d="M50 67L47 63L39 60L31 50L26 47L76 47L71 51Q67 59 56 63L55 67Z" fill="url(#trim)" stroke="#815441" stroke-width=".9"/>
+ <path d="M32 51Q52 56 71 50Q65 58 56 61L52 65L48 60Q38 58 32 51Z" fill="url(#shade)"/>
+ <path d="M40 53L46 59L45 54L51 61L55 54L55 59L62 53M37 53L41 57M63 56L67 52" stroke="url(#trim)" stroke-width="1.3"/>
+ <ellipse cx="51" cy="47" rx="25" ry="4.3" fill="#ffdf91" stroke="#fff1cb" stroke-width="1.2"/>
+ <circle cx="51" cy="43" r="43" fill="url(#fire)"/>
+ <path d="M40 47Q33 40 39 33L42 39C40 29 52 26 50 12C63 26 52 30 59 36L64 26Q71 42 61 47Z" fill="#ffce72"/>
+ <path d="M43 47Q39 43 43 38L46 41Q43 30 52 24Q51 33 56 40L60 34L59 47Z" fill="#fffed8"/>
+ <path d="M31 47Q52 51 71 47" stroke="#ffffdc" stroke-width="2.2"/>
+ <g fill="#ffe5a7"><circle cx="36" cy="25" r="1.4"/><circle cx="62" cy="15" r="1.1"/><circle cx="27" cy="62" r="1.3"/><circle cx="80" cy="47" r="1"/><circle cx="19" cy="44" r="1.3"/></g>
+ <use href="#glint" transform="translate(24 33)"/><use href="#glint" transform="translate(72 29) scale(.8)"/><use href="#glint" transform="translate(164 94) scale(1.05)"/>
+ <use href="#petal" transform="translate(157 68) rotate(47) scale(1.1)"/>
+ <use href="#petal" transform="translate(173 111) rotate(72) scale(.95)"/>
+ <use href="#petal" transform="translate(160 128) rotate(-5) scale(.57)"/>
+ <use href="#petal" transform="translate(46 101) rotate(-42) scale(.75)"/>
+ <use href="#petal" transform="translate(68 135) rotate(-32) scale(1.28)"/>
+ <use href="#petal" transform="translate(44 160) rotate(-63) scale(.91)"/>
+ <use href="#petal" transform="translate(81 166) rotate(-69) scale(.78)"/>
+ <use href="#petal" transform="translate(189 153) rotate(-12) scale(.64)"/>
+</svg>

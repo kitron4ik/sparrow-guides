@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://kitron4ik.github.io/sparrow-guides/sitemap.xml
