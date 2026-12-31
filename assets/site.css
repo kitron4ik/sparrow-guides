@@ -108,7 +108,7 @@ footer .wrap{gap:32px;justify-content:space-between}
 footer p{font-size:12px;color:#bdc5d6}
 .net{gap:20px;font-size:14px;color:#f4d79e}
 .pagehead{color:#fff1d2;background:var(--ink);padding:38px 0 45px;position:relative;isolation:isolate}
-.pagehead:before{background:linear-gradient(90deg,#11192e 24%,#11192eaa 59%,#121a3305),url(city.webp) center 44%/cover;transform:scaleX(-1)}
+.pagehead:before{background:linear-gradient(90deg,#11192efc 3%,#11192ee6 30%,#11192eab 55%,#11192e18 94%),url(city.webp) center 42%/cover}
 .pagehead .crumb{color:var(--gold)}
 .pagehead p{color:#f2ecdc;margin-top:13px;max-width:min(63%,620px)}
 .pagehead h1,.reading h1{margin-top:14px}
@@ -219,7 +219,6 @@ dialog::backdrop{background:#0d1226dd}
  .guidecard a:hover img{transform:scale(1.04)}
  .mark:hover{background:#742b41}
 }
-
 
 @media(min-width:1710px){
  .hero:before{background-size:cover,cover,1710px auto;background-repeat:no-repeat;background-position:center,center,center 40%;mask-image:linear-gradient(90deg,transparent,black calc(50% - 620px),black calc(50% + 620px),transparent)}
@@ -581,3 +580,40 @@ figcaption a{color:var(--wine);text-decoration:underline;text-underline-offset:3
 .slidebar button{transition:none}
 
 .evidence{scroll-margin:20px}
+
+.desk-banner{--glow:#806045;--shade:#433444}
+.desk-energy,.desk-grid{--glow:#387675;--shade:#143753}
+.desk-delivery,.desk-parcels{--glow:#885058;--shade:#412942}
+.desk-sewers{--glow:#5b6086;--shade:#1f3154}
+.calc{font-variant-numeric:tabular-nums}
+.calc-grid,.box-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.calc-grid label{display:flex;flex-direction:column;justify-content:flex-end;color:var(--ink);font-size:14px;min-width:0}
+.calc .calc-grid :is(input,select){display:block;font:500 16px/1.4 Inter,sans-serif;background:#fffef9;color:var(--ink);border:1px solid #b9a98c;min-width:0;max-width:100%;border-radius:8px;min-height:47px;width:100%;padding:10px;margin-top:6px;overflow:hidden;text-overflow:ellipsis}
+.calc .calc-grid select:disabled{opacity:.68}
+.calc .calc-grid input[aria-invalid=true]{border:2px solid #952434;background:#fff4ea}
+.box-options{grid-column:1/-1;gap:10px}
+.box-options button{background:#fffcf4;border:1px solid var(--line);border-radius:9px;padding:14px;text-align:left;line-height:1.55;font-size:15px}
+.box-options button span{display:block;color:var(--wine);font-weight:600}
+.box-options button[aria-pressed=true]{color:white;background:#1f304e;border-color:#1f304e}
+.box-options button[aria-pressed=true] span{color:var(--gold)}
+.calc .receipt{background:linear-gradient(112deg,#131f39,#273d59);border-radius:9px;padding:20px 22px;display:grid;gap:8px;color:#fffcf2;margin:18px 0 12px}
+.calc .receipt strong{font:700 clamp(26px,3vw,32px)/1.07 var(--display);color:#ffe5af}
+.calc .receipt span{font-size:15px}
+.calc progress{width:100%;height:7px;appearance:none;background:#485571;border:0;border-radius:4px;overflow:hidden;margin-top:8px}
+.calc progress::-webkit-progress-bar{background:#485571}
+.calc progress::-webkit-progress-value{background:var(--gold)}
+.calc progress::-moz-progress-bar{background:var(--gold)}
+.calc-foot{display:flex;flex-wrap:wrap;justify-content:space-between;font-size:14px;align-items:center;gap:8px}
+.calc-foot button{padding:9px 13px;border:1px solid var(--line);border-radius:6px;color:var(--ink);background:#fffaf0}
+.calc-foot button:hover,.box-options button[aria-pressed=false]:hover{border-color:var(--wine)}
+:is([data-card=alf],[data-card=leveling],[data-card=gear]) .art,:is(.banner-alf,.banner-leveling,.banner-gear){background:radial-gradient(ellipse at 68% 34%,#9b615b,#543855 36%,#192c47 80%)}
+:is([data-card=alf],[data-card=leveling],[data-card=gear]) .art img{object-fit:contain;object-position:center 12%!important;height:175%}
+:is(.banner-alf,.banner-leveling,.banner-gear)>img{object-fit:contain;object-position:90% top;width:100%;height:140%}
+@media(max-width:640px){
+ .calc-grid,.box-options{grid-template-columns:minmax(0,1fr);gap:10px}
+ .calc .receipt{padding:16px}
+ .calc .receipt span,.calc-foot{font-size:14px}
+ .box-options button{font-size:14px;padding:10px 12px}
+ :is(.banner-alf,.banner-leveling,.banner-gear)>img{height:100%;object-position:right top}
+}
+

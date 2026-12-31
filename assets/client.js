@@ -233,6 +233,150 @@ function plates(){
  }
 }
 
+// Чистые расчёты одинаковы в экспортированном сайте и проверках перед публикацией.
+function budget(kind,used,shots,gems){
+ const max=kind==='hero'?100:80
+ const need=max-used, price=Math.max(0,need-shots)*160
+ return {max,need,price,missing:Math.max(0,price-gems)}
+}
+function recovery(kind,amount,goal,tick){
+ const limit=kind==='power'?240:300,step=kind==='power'?6:24
+ const missing=Math.max(0,goal-amount)
+ return {limit,step,missing,minutes:missing?(missing-1)*step+(tick??step):0}
+}
+function postal(count,levels){
+ const level=levels.filter(n=>n<=count).length
+ return {level,remain:(levels[level]??count)-count,detector:Math.max(0,22-count)}
+}
+function parcelsLeft(skip){
+ const remaining=[[0,0],[1,0],[1,1],[0,1]].filter((_,i)=>i!==skip)
+ const large=remaining.filter(r=>r[0]).length,heavy=remaining.filter(r=>r[1]).length
+ return {large,heavy,match:large===1&&heavy===1}
+}
+function calculators(){
+ const c=$('[data-calc]')
+ if(!c)return
+ const key=c.dataset.calc,fields=$$('input,select',c),boxButtons=$$('[data-box]',c),progress=$('progress',c)
+ const ns='counter.'+key,keep=['banner','parcels','grid'].includes(key)
+ const initial=Object.fromEntries(fields.map(x=>[x.name,x.value]))
+ const el=Object.fromEntries(fields.map(x=>[x.name,x]))
+ const nodes=JSON.parse(c.dataset.nodes||'[]')
+ const nf=n=>n.toLocaleString('ru-RU'),chosen=()=>el.kind?.value
+ let box=-1
+ const report=(title,body='',value,max=1)=>{
+   $('[data-total-line]',c).textContent=title
+   $('[data-detail]',c).textContent=body
+   progress.hidden=value===undefined
+   if(!progress.hidden){progress.max=max;progress.value=value}
+ }
+ function setMax(k,n){
+   el[k].dataset.max=n
+   el[k].placeholder=el[k].dataset.min+'–'+n
+ }
+ function listNodes(){
+   if(!el.node)return
+   const region=el.district.value
+   el.node.replaceChildren(new Option(region?'Выбери ориентир':'Сначала выбери район',''))
+   el.node.disabled=!region
+   nodes.forEach(([district,name,metres],i)=>{
+     if(district===region)el.node.add(new Option(name+' · '+metres+' м',String(i)))
+   })
+ }
+ function show(){
+  const hero=chosen()==='hero',power=chosen()==='power'
+  if(key==='banner'){
+    setMax('used',hero?99:79)
+    $('[data-label=shots]',c).textContent=hero?'Выстрелы суждения':'Выстрелы дедукции'
+  }
+  if(key==='energy'){setMax('goal',power?240:300);setMax('tick',power?6:24)}
+  for(const x of fields)x.removeAttribute('aria-invalid')
+  const nums={}
+  for(const x of fields.filter(f=>f.type==='text')){
+   const raw=x.value.trim(),min=+x.dataset.min,max=+x.dataset.max
+   if(!raw&&x.name==='tick')continue
+   if(!raw&&['used','given','amount'].includes(x.name))return report('Начни с текущего значения',x.name==='used'?'Укажи перенесённый прогресс. Для нового цикла введи 0.':'Можно ввести 0.')
+   if(!/^[0-9]+$/.test(raw)||+raw<min||+raw>max){
+    x.setAttribute('aria-invalid','true')
+    return report('Проверь поле «'+$('[data-label='+x.name+']',c).textContent+'»','Нужно целое число от '+nf(min)+' до '+nf(max)+'.')
+   }
+   nums[x.name]=+raw
+  }
+  if(key==='banner'){
+   const {used,shots,gems}=nums,{need,max,price,missing}=budget(chosen(),used,shots,gems)
+   report('До гаранта – максимум '+need+' '+plural(need,['попытка','попытки','попыток']),
+    (price?'После выстрелов понадобится до '+nf(price)+' кр. ':'Выстрелов уже достаточно. ')+(missing?'Не хватает '+nf(missing)+' кр.':'В запасе останется минимум '+nf(gems-price)+' кр.')+' Это расчёт на одну копию.',used,max)
+  }else if(key==='energy'){
+   const {amount,goal,tick}=nums,{minutes,missing}=recovery(chosen(),amount,goal,tick)
+   const time=[minutes>=1440?Math.trunc(minutes/1440)+' дн.':'',Math.trunc(minutes%1440/60)?Math.trunc(minutes%1440/60)+' ч':'',minutes%60?minutes%60+' мин':''].filter(Boolean).join(' ')
+   report(!missing?'Уже хватает':(tick?'Осталось ':'Осталось до ')+time,!missing?'Сверх цели – '+nf(amount-goal)+' ед.':'До цели не хватает '+missing+' ед. При непрерывном восстановлении '+(tick?'ориентир – ':'хватит не позднее ')+new Date(Date.now()+minutes*60000).toLocaleString('ru-RU',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+' по времени устройства.',Math.min(amount,goal),goal)
+  }else if(key==='parcels'){
+   const {given,held}=nums,total=given+held
+   if(total>148)return report('Проверь общее количество','В городе 148 находок. Посылки в рюкзаке не включай в число уже сданных.')
+   const thresholds=c.dataset.rewards.split(',').map(Number)
+   const {level,remain,detector}=postal(total,thresholds)
+   const now=postal(given,thresholds).level
+   report((held?'После сдачи – ':'Сейчас – ')+(level?'уровень '+level:'до первого уровня '+remain),
+    (held?'Текущий уровень – '+now+'. ':'')+(remain?'До уровня '+(level+1)+' останется '+remain+' шт. ':'Все уровни закрыты. ')+(detector?'До рецепта локатора – '+detector+' шт.':given<22?'После сдачи забери рецепт за 4-й уровень.':'Рецепт локатора доступен с 4-го уровня.'),Math.min(147,total),147)
+  }else if(key==='grid'){
+   const row=el.node.value!==''?nodes[+el.node.value]:null
+   if(!row||row[0]!==el.district.value)return report('В справочнике – '+nodes.length+' точки','Если рядом несколько сундуков, сравни расстояние от ориентира до своего.')
+   const [district,landmark,distance,range,height]=row
+   report(height?'Ищи примерно на '+Math.abs(height)+' м '+(height>0?'выше':'ниже'):'Ищи на высоте сундука',
+    'От сундука до ядра по горизонтали около '+range+' м. Ориентир – '+landmark+', '+distance+' м до сундука. '+(height>3?'Проверь ближайший балкон или крышу.':height<0?'Загляни за край площадки.':'Сначала осмотри свой ярус.'))
+  }else if(key==='delivery'){
+   boxButtons.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===box)))
+   if(box<0)return report('Выбери лишнюю коробку','Внизу появятся данные об остальных трёх.')
+   const {large,heavy,match}=parcelsLeft(box)
+   report(match?'Накладная сошлась':'Попробуй другую коробку','Осталось больших – '+large+', маленьких – '+(3-large)+'. Тяжёлых – '+heavy+', лёгких – '+(3-heavy)+'. '+(match?'У курьера выбери большую тяжёлую коробку внизу стопки.':(large>1?'Больших на одну больше. ':'')+(heavy>1?'Тяжёлых на одну больше.':'')))
+  }
+ }
+ function plural(n,forms){
+  return forms[n%100>10&&n%100<15?2:n%10===1?0:n%10>=2&&n%10<=4?1:2]
+ }
+ function restore(v){
+  for(const f of fields){
+   if(f.name==='node')listNodes()
+   const t=v?.[f.name]
+   f.value=typeof t==='string'&&t.length<100?t:initial[f.name]
+   if(f.selectedIndex===-1)f.value=initial[f.name]
+  }
+ }
+ // Храним выстрелы и счётчики героя и мотива раздельно.
+ const oldSlots=key==='banner'?get(ns+'.slots'):null
+ const slots=oldSlots&&typeof oldSlots==='object'?oldSlots:{}
+ if(keep)restore(get(ns))
+ let last=chosen()
+ function persist(){
+  if(!keep)return
+  put(ns,Object.fromEntries(fields.map(f=>[f.name,f.value])))
+  if(key==='banner'){
+   slots[chosen()]={used:el.used.value,shots:el.shots.value}
+   put(ns+'.slots',slots)
+  }
+ }
+ function onChange(ev){
+  if(ev.target===el.district)listNodes()
+  if(key==='banner'&&last!==chosen()){
+   last=chosen()
+   el.used.value=slots[last]?.used??''
+   el.shots.value=slots[last]?.shots??'0'
+  }
+  if(key==='energy'&&last!==chosen()){
+   last=chosen();el.tick.value='';el.goal.value=last==='power'?'60':'300';el.amount.value=''
+  }
+  show();persist()
+ }
+ for(const f of fields)f.addEventListener(f.type==='text'?'input':'change',onChange)
+ boxButtons.forEach((b,i)=>b.onclick=()=>{box=i;show()})
+ $('[data-reset-calc]',c).onclick=()=>{
+  box=-1
+  if(key==='banner'){el.used.value='';el.shots.value='0';el.gems.value='0'}
+  else restore(initial)
+  last=chosen();show();persist()
+ }
+ show()
+}
+
 const clean=s=>s.toLowerCase().replaceAll('ё','е').replace(/[^a-zа-я0-9/]+/gi,' ').trim()
 function lookup(s){
  const terms=clean(s).split(' ').filter(x=>x.length>1&& !['на','не','по','из','где','как','что','без','кто','при','для','мой','уже','это','после','найти','меня','или','мне','когда'].includes(x))
@@ -245,6 +389,12 @@ function lookup(s){
  }
  const exact=data.docs.find(d=>clean(d.title)===qnorm)
  const intents=[
+  [/^(?:гарант|баннеры?|крутки|сколько круток|до гаранта|калькулятор гаранта|50\/50)$/,'banner','route'],
+  [/^(?:энергия|запас сил|смола|восстановление энергии|свободное время)$/,'energy','route'],
+  [/^(?:люк|канализация|вход в канализацию|как попасть в канализацию)$/,'sewers','route'],
+  [/^(?:коробки|особая доставка|лишняя коробка|коробка)$/,'delivery','route'],
+  [/^(?:потерянные посылки|локатор посылок|сколько посылок)$/,'parcels','route'],
+  [/^(?:электросеть|ядро сети|где ядро|отключение энергосети)$/,'grid','route'],
   [/^(?:газет[ауые]|редакци[яию]|макет газеты|выпуск газеты)$/,'paper','route'],
   [/^(?:статуи|статую|статуй|статуя|поворот статуй)$/,'past','use-statues'],
   [/^(?:плита|плиты|пять плит|красные окна)$/,'past','use-tiles'],
@@ -347,7 +497,7 @@ function paint(){
   if(el.dataset.nav===selected)el.setAttribute('aria-current','page')
   else el.removeAttribute('aria-current')
  }
- menu(false);badges();tracker();tiles();stages();plates();attachChecks();picker();codes();planner();feedback();searching()
+ menu(false);badges();tracker();tiles();stages();plates();attachChecks();picker();codes();planner();calculators();feedback();searching()
  for(const d of $$('.toc details'))d.open=innerWidth>850
  for(const a of $$('a[href^="https:"]',document)){a.target='_blank';a.rel='noopener noreferrer'}
 }
