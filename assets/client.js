@@ -547,6 +547,110 @@ function calculators(){
  else boot()
 })();
 
+// Число от 2 до 14 – достоинство карты. Второе число – номер масти.
+function countGambit(cards,table,low=false){
+ if(!cards.length)return null
+ if(cards.length>5||new Set(cards.map(([r,s])=>r*4+s)).size!==cards.length||
+    cards.some(([r,s])=>!Number.isInteger(r)||r<2||r>14||!Number.isInteger(s)||s<0||s>3))throw Error('Неверные карты')
+ const num=new Map()
+ for(const [r] of cards)num.set(r,1+(num.get(r)||0))
+ const ranks=[...num.keys()].sort((a,b)=>a-b),hi=ranks.at(-1),max=Math.max(...num.values())
+ const wheel=ranks.join()==='2,3,4,5,14'
+ const straight=ranks.length===5&&(hi-ranks[0]===4||(wheel&&low))
+ const flush=cards.length===5&&cards.every(([,s])=>s===cards[0][1])
+ const pairs=[...num.values()].filter(n=>n===2).length
+ const code=straight&&flush?8:max===4?7:max===3&&pairs?6:flush?5:straight?4:max===3?3:pairs===2?2:pairs?1:0
+ const [name,base,mult,plus,more,drink]=table[code]
+ const counted=cards.map(([r])=>code===0?r===hi:code>=4&&code!==7?true:num.get(r)===max)
+ const sum=cards.reduce((n,[r],i)=>n+(counted[i]?(r===14?11:Math.min(r,10)):0),0)
+ return {counted,name,base,mult,sum,wheel,score:(base+sum)*mult,raised:(base+sum+plus)*(mult+more),drink}
+}
+function checkThreshold(rule,parts,raw){
+ const [,prop,min,strict,effect]=rule,goal=(strict?'больше ':'от ')+min+'%'
+ if(parts!==4)return ['Собрано '+parts+' из 4','Сначала надень все четыре части одного набора. Озарение в эти четыре не входит.']
+ const v=raw.trim().replace(',','.')
+ const cap=prop.startsWith('Шанс')?100:999
+ if(!v)return ['Нужно '+goal,'Введи значение. Подойдёт десятичная дробь с точкой или запятой.']
+ if(!/^\d{1,3}(?:\.\d{1,2})?$/.test(v)||Number(v)>cap)return ['Проверь значение','Введи число от 0 до '+cap+' с точностью до двух знаков после запятой.',true]
+ const value=Math.round(Number(v)*100),diff=(min*100-value)/100
+ if(diff>0||diff===0&&strict){
+   const line=diff===0?'Ровно '+min+'% недостаточно':(strict?'Нужно добавить более ':'Не хватает ')+String(diff).replace('.',',')+' п. п.'
+   return [line,'Нужно '+goal+'. Проверь строку «'+prop+'» на самом герое.']
+ }
+ return ['Порог пройден',effect]
+}
+function fieldwork(){
+ const stage=$('[data-gambit]'), kit=$('[data-equipment]')
+ const fmt=n=>n.toLocaleString('ru-RU')
+ const show=(root,top,copy,extra='')=>{
+  const out=$('.g-total',root)
+  const create=(kind,txt)=>{const el=document.createElement(kind);el.textContent=txt;return el}
+  out.replaceChildren(create('strong',top),create('span',copy))
+  if(extra)out.append(create('span',extra))
+ }
+ if(kit){
+  const gear=$('[data-gear]',kit),parts=$('[data-pieces]',kit),v=$('[data-stat]',kit)
+  function refresh(){
+   const rule=data.thresholds[+gear.value], [top,copy,err]=checkThreshold(rule,+parts.value,v.value)
+   $('[data-property]',kit).textContent=rule[1]
+   v.placeholder=rule[2]===50?'Например, 50,1':rule[2]===125?'Например, 122,5':'Например, 150'
+   v.setAttribute('aria-invalid',String(!!err));show(kit,top,copy)
+  }
+  gear.onchange=()=>{v.value='';refresh()}
+  parts.onchange=v.oninput=refresh
+  $('[data-gear-reset]',kit).onclick=()=>{gear.value='0';parts.value='4';v.value='';refresh()}
+  refresh()
+ }
+ if(!stage)return
+ let cards=[],suit=0
+ const examples=[[[10,0],[10,1],[7,2],[7,3],[14,2]],[[10,0],[10,1],[7,2],[7,3],[7,0]],[[2,0],[6,0],[9,0],[11,0],[14,0]]]
+ const goal=$('[data-goal]',stage),low=$('[data-low]',stage),hand=$('.g-hand',stage)
+ const clearExample=()=>{for(const b of $$('[data-deal]',stage))b.setAttribute('aria-pressed','false')}
+ const legal=r=>cards.length<5&&!cards.some(([a,b])=>a===r&&b===suit)
+ function refresh(){
+  const result=countGambit(cards,data.scoreTable,low.checked)
+  $('.g-wheel',stage).hidden=!result?.wheel
+  for(const b of $$('[data-suit]',stage))b.setAttribute('aria-pressed',String(+b.dataset.suit===suit))
+  for(const b of $$('[data-rank]',stage)){
+   b.disabled=!legal(+b.dataset.rank)
+   b.setAttribute('aria-label',data.suits[suit]+' '+b.textContent)
+  }
+  hand.replaceChildren()
+  for(let i=0;i<5;i++){
+   const el=document.createElement(cards[i]?'button':'span')
+   if(cards[i]){
+    const [r,s]=cards[i],label=data.suits[s],value=data.rankNames[r-2]
+    el.dataset.kind=s
+    el.classList.toggle('idle',!result.counted[i])
+    el.setAttribute('aria-label','Убрать '+label+' '+value+(result.counted[i]?'':' · вне комбинации'))
+    el.textContent=value
+    const small=document.createElement('small');small.textContent=label;el.append(small)
+    el.onclick=()=>{clearExample();cards.splice(i,1);low.checked=false;refresh();(hand.children[Math.min(cards.length-1,i)]||$('[data-rank]',stage)).focus({preventScroll:true})}
+   }else{el.textContent='·';el.setAttribute('aria-hidden','true')}
+   hand.append(el)
+  }
+  const raw=goal.value.trim(),bad=!!raw&&!/^\d{1,9}$/.test(raw)
+  goal.setAttribute('aria-invalid',String(bad))
+  if(!result){show(stage,'Рука пуста','Добавь карту или открой пример.');return}
+  const {name,score,base,mult,sum,drink,raised}=result
+  const gap=Number(raw)-score, verdict=bad?'Укажи цель целым числом.':!raw?'':gap>0?'До цели ещё '+fmt(gap)+'.':gap===0?'Ровно в цель.':'Сверх цели – '+fmt(-gap)+'.'
+  show(stage,name+' · '+fmt(score),'('+base+' + '+sum+') × '+mult+' = '+fmt(score)+'. '+verdict,'После одного усиления «'+drink+'» – '+fmt(raised)+'.')
+ }
+ const deal=i=>{for(const b of $$('[data-deal]',stage))b.setAttribute('aria-pressed',String(b.dataset.deal===i));cards=(examples[i]||[]).slice();suit=0;low.checked=false;refresh()}
+ for(const b of $$('[data-deal]',stage))b.onclick=()=>deal(b.dataset.deal)
+ for(const b of $$('[data-suit]',stage))b.onclick=()=>{suit=+b.dataset.suit;refresh()}
+ for(const b of $$('[data-rank]',stage))b.onclick=()=>{
+  const rank=+b.dataset.rank
+  if(!legal(rank))return
+  clearExample();cards.push([rank,suit]);low.checked=false;refresh()
+  if(cards.length===5)hand.lastElementChild.focus({preventScroll:true})
+  else ($$('[data-rank]',stage).find(n=>+n.dataset.rank>rank&&!n.disabled)||$('[data-rank]:not(:disabled)',stage)).focus({preventScroll:true})
+ }
+ $('[data-fresh]',stage).onclick=()=>{goal.value='';deal(-1)}
+ goal.oninput=low.onchange=refresh
+ deal('0')
+}
+
 const clean=s=>s.toLowerCase().replaceAll('ё','е').replace(/[^a-zа-я0-9/]+/gi,' ').trim()
 function lookup(s){
  const terms=clean(s).split(' ').filter(x=>x.length>1&& !['на','не','по','из','где','как','что','без','кто','при','для','мой','уже','это','после','найти','меня','или','мне','когда'].includes(x))
@@ -558,7 +662,24 @@ function lookup(s){
    if(locks.length>1)return [{slug:'safes',label:'Коды от сейфов · '+locks.length+' совпадения',anchor:'code-'+qnorm,score:100}]
  }
  const exact=data.docs.find(d=>clean(d.title)===qnorm)
+ const gearIndex=data.thresholds.findIndex(([title])=>clean(title)===qnorm)
+ if(gearIndex!==-1)return [{slug:'artifacts',label:'Проверить комплект «'+data.thresholds[gearIndex][0]+'»',anchor:'kit-'+data.kitKeys[gearIndex],score:100}]
+ if(page!=='tools'&&/(?:^| )(?:сборк|билд|оружи|мотив|инсигни|артефакт|арты|экипировк|что надеть)/.test(qnorm)){
+   const names={bentham:'б[еэ]нтам',detective:'детектив',cinderella:'золушк',firto:'фирто',lorin:'лорин',cordelia:'кордели',tinsley:'тинсли',susan:'сьюз[еа]н',feys:'ф[еэ]й',cynthia:'синти',rose:'ал[а-я]+ роз'}
+   const slug=Object.keys(names).find(id=>new RegExp('(?:^| )(?:'+names[id]+'|'+id+')[а-я]*(?: |$)').test(qnorm))
+   if(slug)return [{slug,label:data.docs.find(d=>d.slug===slug).title.split(' – ')[0]+' · Сборка героя',anchor:'build',score:100}]
+ }
  const intents=[
+  [/^(?:алый гамбит|гамбит|scarlet gambit)$/,'gambit',''],
+  [/флеш|фулл хаус|очки.*гамбит|гамбит.*(?:очк|счет|кальк)|стрит флеш|комбинаци.*карт/,'gambit','route'],
+  [/^(?:радар|радар опасности|опасная личность|разоблачение|разоблачение опасных существ)$/,'radar',''],
+  [/^(?:арты|артефакты?|снаряжение|реквизит|сеты?)$/,'artifacts',''],
+  [/бонус компл|порог|^125$|хватит.*крит/,'artifacts','route'],
+  [/^(?:мотивы?|оружие|оружия|пушка|motives?|weapons?)$/,'motives',''],
+  [/^фэй$|^фей$|щит фэй|фэй.*щит|^feys$/,'feys',''],
+  [/^сьюзен$|^сьюзан$|^susan$/,'susan',''],
+  [/^синтия|^cynthia/,'cynthia',''],
+  [/^алая роза$|^red rose$/,'rose',''],
   [/^(?:б[еэ]нтам|bentham|бентам гайд)$/,'bentham',''],
   [/(?:б[еэ]нтам.*(?:один|одиноч|единичн|атак|удар|зажать|режим))|(?:одиночн|единичн).*бентам/,'bentham','touch'],
   [/(?:ликвидны|договорно).*(?:актив|круг)|(?:бентам.*(?:актив|серия|расчет|калькулят|парир))/,'bentham','route'],
@@ -592,7 +713,7 @@ function lookup(s){
    const [,slug,anchor]=match
    const title=data.docs.find(d=>d.slug===slug).title
    const piece=data.search.find(a=>a[0]===slug&&a[3]===anchor)
-   return [{slug,label:title+(anchor==='route'?'':' · '+piece[1]),anchor,score:100}]
+   return [{slug,label:title+(!anchor||anchor==='route'?'':' · '+piece[1]),anchor,score:100}]
  }
  if(exact&&(page!=='tools'||data.helpers.includes(exact.slug)))return [{slug:exact.slug,label:exact.title,anchor:'',score:100}]
  for(const [slug,label,extra,anchor] of data.search){
@@ -644,7 +765,10 @@ function searching(){
   for(const {slug,label,anchor} of hits.slice(0,5)){
     const a=document.createElement('a'),tag=document.createElement('small')
     tag.textContent=anchor?'К разделу':'Гайд'
-    a.href=slug+'.html'+(anchor?'#'+anchor:'');a.append(label,tag);results.append(a)
+    const img=document.createElement('img'),text=document.createElement('span')
+    img.alt='';img.src='assets/plate-'+slug+'.webp';img.width=66;img.height=46
+    text.textContent=label
+    a.href=slug+'.html'+(anchor?'#'+anchor:'');a.append(img,text,tag);results.append(a)
   }
   if(!hits.length){const a=document.createElement('a');a.textContent='Не нашли такого материала. Задать вопрос Воробью →';a.href='contact.html';results.append(a)}
  }
@@ -683,7 +807,7 @@ function paint(){
   if(el.dataset.nav===selected)el.setAttribute('aria-current','page')
   else el.removeAttribute('aria-current')
  }
- menu(false);badges();tracker();tiles();stages();plates();attachChecks();picker();codes();planner();calculators();feedback();searching()
+ menu(false);badges();tracker();tiles();stages();plates();attachChecks();picker();codes();planner();calculators();fieldwork();feedback();searching()
  for(const d of $$('.toc details'))d.open=innerWidth>850
  for(const a of $$('a[href^="https:"]',document)){a.target='_blank';a.rel='noopener noreferrer'}
 }
@@ -694,6 +818,12 @@ function anchor(id){
  for(let n=target;n;n=n.parentElement)if(n.tagName==='DETAILS')n.open=true
  target.revealLock?.()
  if(target.dataset.filter)target.click()
+ if(target.dataset.preset!==undefined){
+  const field=$('[data-gear]',target.closest('[data-equipment]'))
+  if(field.value!==target.dataset.preset){field.value=target.dataset.preset;field.onchange()}
+  target.closest('details').scrollIntoView({block:'start'})
+  return
+ }
  if(target.dataset.codeHint){
   const field=$('[data-key]');field.value=target.dataset.codeHint;field.oninput()
  }
