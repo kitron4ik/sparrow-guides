@@ -253,6 +253,10 @@ function parcelsLeft(skip){
  const large=remaining.filter(r=>r[0]).length,heavy=remaining.filter(r=>r[1]).length
  return {large,heavy,match:large===1&&heavy===1}
 }
+function benthamStock(start,hits,guards){
+ const gross=start+2*hits,before=Math.min(gross,6),left=before-guards
+ return {before,left,over:Math.max(gross-6,0),ready:left===6,valid:left>=0}
+}
 function calculators(){
  const c=$('[data-calc]')
  if(!c)return
@@ -309,6 +313,12 @@ function calculators(){
    const {amount,goal,tick}=nums,{minutes,missing}=recovery(chosen(),amount,goal,tick)
    const time=[minutes>=1440?Math.trunc(minutes/1440)+' дн.':'',Math.trunc(minutes%1440/60)?Math.trunc(minutes%1440/60)+' ч':'',minutes%60?minutes%60+' мин':''].filter(Boolean).join(' ')
    report(!missing?'Уже хватает':(tick?'Осталось ':'Осталось до ')+time,!missing?'Сверх цели – '+nf(amount-goal)+' ед.':'До цели не хватает '+missing+' ед. При непрерывном восстановлении '+(tick?'ориентир – ':'хватит не позднее ')+new Date(Date.now()+minutes*60000).toLocaleString('ru-RU',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+' по времени устройства.',Math.min(amount,goal),goal)
+  }else if(key==='bentham'){
+   const {before,left,over,ready,valid}=benthamStock(+el.stock.value,+el.hits.value,+el.guards.value)
+   if(!valid)return report('Проверь расход','После навыка было только '+before+' из 6. Укажи удары парированием в этом круге до начала серии.')
+   const cap=over?'Сверх лимита – '+over+'. ':''
+   report(ready?'Готово · 6 из 6':'Активы · '+left+' из 6',
+    cap+(ready?'Очертить круг можно удержанием атаки. Продолжай держать кнопку до расхода всех шести активов подряд.':'Не хватает '+(6-left)+'. '+(left>=4?'Следующего попадания навыком хватит, чтобы заполнить запас.':'Попадания навыка дают по два актива. Накопи шесть до удержания атаки.')),left,6)
   }else if(key==='parcels'){
    const {given,held}=nums,total=given+held
    if(total>148)return report('Проверь общее количество','В городе 148 находок. Посылки в рюкзаке не включай в число уже сданных.')
@@ -389,6 +399,20 @@ function lookup(s){
  }
  const exact=data.docs.find(d=>clean(d.title)===qnorm)
  const intents=[
+  [/^(?:б[еэ]нтам|bentham|бентам гайд)$/,'bentham',''],
+  [/(?:б[еэ]нтам.*(?:один|одиноч|единичн|атак|удар|зажать|режим))|(?:одиночн|единичн).*бентам/,'bentham','touch'],
+  [/(?:ликвидны|договорно).*(?:актив|круг)|(?:бентам.*(?:актив|серия|расчет|калькулят|парир))/,'bentham','route'],
+  [/^(?:золушка|золушка гайд|cinderella)$/,'cinderella',''],
+  [/карет[аыеу]|золушк.*перегрев/,'cinderella','carriage'],
+  [/^детектив$|^detective$/,'detective',''],
+  [/^фирто$|^firtho$|^фирта$/,'firto',''],
+  [/фирто.*леч|сыворотк/,'firto','serum'],
+  [/кофейник|разные судьбы/,'writer','nextcase'],
+  [/^кофейн[яиюе]$|^смены в кофейне$/,'coffee',''],
+  [/кошачий побег|^кошк[иау]$/,'cats',''],
+  [/витраж|восстановление руин/,'ruins',''],
+  [/энергоклетк/,'capture',''],
+  [/^17 (?:из |\/)18$|^уличные слухи$/,'gossip',''],
   [/^(?:гарант|баннеры?|крутки|сколько круток|до гаранта|калькулятор гаранта|50\/50)$/,'banner','route'],
   [/^(?:энергия|запас сил|смола|восстановление энергии|свободное время)$/,'energy','route'],
   [/^(?:люк|канализация|вход в канализацию|как попасть в канализацию)$/,'sewers','route'],
@@ -402,7 +426,7 @@ function lookup(s){
   [/^(?:сейф|сейфы|пароли|коды|код сейфа|код от сейфа|коды сейфов)$/,'safes','route']
  ]
  const match=intents.find(([re])=>re.test(qnorm))
- if(match){
+ if(match&&(page!=='tools'||data.helpers.includes(match[1]))){
    const [,slug,anchor]=match
    const title=data.docs.find(d=>d.slug===slug).title
    const piece=data.search.find(a=>a[0]===slug&&a[3]===anchor)
@@ -507,6 +531,7 @@ function anchor(id){
  if(!target)return
  for(let n=target;n;n=n.parentElement)if(n.tagName==='DETAILS')n.open=true
  target.revealLock?.()
+ if(target.dataset.filter)target.click()
  if(target.dataset.codeHint){
   const field=$('[data-key]');field.value=target.dataset.codeHint;field.oninput()
  }
@@ -516,7 +541,7 @@ function anchor(id){
    const b=Array.from(photos.querySelectorAll('[data-slide]')).find(el=>el.getAttribute('aria-controls')===id)
    if(b)b.click()
  }
- const top=photos||(target.classList.contains('stage')?$('#route'):target)
+ const top=target.dataset.filter?target.parentElement:photos||(target.classList.contains('stage')?$('#route'):target)
  top.scrollIntoView({block:'start'})
 }
 let mounted=''
