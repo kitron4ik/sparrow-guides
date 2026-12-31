@@ -651,6 +651,124 @@ function fieldwork(){
  deal('0')
 }
 
+// Все расчёты локальны. До повышения на верхней границе уровня ресурсы ещё не нужны.
+function growthTotal(db,id,kind,start,end,paid=false,motif=''){
+ const hero=db.heroes[id],p=db.promote
+ const list=new Map()
+ const add=(id,n)=>{if(!Number.isInteger(n)||n<0||!db.items[id])throw Error('Неверные данные расчёта');if(n)list.set(id,n+(list.get(id)||0))}
+ let xp=0,amount=0,note='',summary=''
+ const fmt=n=>n.toLocaleString('ru-RU')
+ const levels=[20,30,40,50,60,70]
+ let fees=0
+ if(kind!=='all'&&!(Number.isInteger(start)&&Number.isInteger(end)&&end>start))throw Error('Неверный диапазон')
+ if(kind==='level'){
+  const cost=n=>n===1?[0,0]:p.xp[n]
+  xp=cost(end)[0]-cost(start)[0]
+  amount=cost(end)[1]-cost(start)[1]
+  add('xp',Math.ceil(xp/10000))
+  p.fees.forEach(([element,city,drop,cash],i)=>{
+    const lv=levels[i]
+    if(lv<start||lv>=end||(paid&&lv===start))return
+    fees+=cash
+    add(hero.level[0],element);add(hero.level[5],city);add(hero.level[[1,2,2,3,3,4][i]],drop)
+  })
+  add('ounces',amount+fees)
+  summary=fmt(xp)+' опыта · '+fmt(amount+fees)+' унций'
+  note='На уровни уйдёт '+fmt(amount)+' унций, на снятие пределов – '+fmt(fees)+'. Считаем от начала уровня без запаса опыта. Книги III тома округлены вверх. Методы и оружие считаются отдельно.'
+ }else if(kind==='method'){
+  if(start<1||end>10)throw Error('Уровни метода от 1 до 10')
+  for(let n=start+1;n<=end;n++){
+    const [,fee,...need]=p.method[n-2]
+    amount+=fee
+    for(const [i,count] of need)add(hero.skill[i],count)
+  }
+  add('ounces',amount)
+  summary='Один метод · '+fmt(amount)+' унций'
+  note='Для уровня '+end+' нужен потенциал '+p.method[end-2][0]+'. Подойдёт для любого из четырёх основных методов. Открытие пассивного навыка и дополнительные узлы не входят.'
+ }else if(kind==='all'){
+  const [total,counts]=p.all
+  counts.forEach((v,i)=>add(hero.skill[i],v));add('ounces',total)
+  summary='Все методы · '+fmt(total)+' унций'
+  note='Полная стоимость с нуля. Включает четыре метода до 10-го уровня, открытие пассивного навыка и все дополнительные узлы. Стоимость уровней героя сюда не входит.'
+ }else if(kind==='weapon'){
+  if(!hero.pair.includes(motif))throw Error('Неверный мотив')
+  const row=p.weapons[db.weapons[motif].rank]
+  xp=row.xp[end]-row.xp[start]
+  add('bookmark',Math.ceil(xp/16000))
+  row.steps.forEach(([need,fee],i)=>{
+   const lv=levels[i]
+   if(lv<start||lv>=end||(paid&&lv===start))return
+   fees+=fee
+   add(hero.skill[[2,3,4,4,5,5][i]],need)
+  })
+  add('ounces',fees)
+  summary=fmt(xp)+' опыта · '+fmt(fees)+' унций за пределы'
+  note='Унции указаны только за повышение потенциала. Опыт посчитан в хрустальных закладках с округлением вверх. Плата за добавление опыта и разгадку тайны не включена.'
+ }else throw Error('Неизвестный расчёт')
+ return {rows:[...list],summary,note}
+}
+function selectHeroPane(root,part){
+ const key=part?.closest('[data-pane]')?.id||'build'
+ for(const n of $$('[data-pane]',root))n.hidden=n.id!==key
+ for(const n of $$('[data-tab]',root))if(n.dataset.tab===key)n.setAttribute('aria-current','location');else n.removeAttribute('aria-current')
+}
+function setupHeroes(){
+ const root=$('[data-hero]')
+ if(!root)return
+ selectHeroPane(root,document.getElementById(scope))
+ for(const area of $$('[data-pane]',root)){
+  const buttons=$$('[data-choice]',area)
+  const set=i=>{
+   for(const b of buttons)b.setAttribute('aria-pressed',String(i===b.dataset.choice))
+   for(const block of $$('[data-variant]',area))block.hidden=block.dataset.variant!==i
+  }
+  for(const b of buttons)b.onclick=()=>set(b.dataset.choice)
+  set('0')
+ }
+ const id=root.dataset.hero,db=data.inventory,body=$('[data-supplies]',root)
+ const start=$('[data-cur] select',root),end=$('[data-end] select',root),paid=$('[data-break] input',root),motif=$('[data-motif] select',root)
+ let kind='level',range=[]
+ const add=(parent,tag,value,css='')=>{let el=document.createElement(tag);if(css)el.className=css;if(value!=null)el.textContent=value;parent.append(el);return el}
+ function recalc(){
+  const show=+start.value>=20&&kind!=='all'
+  paid.parentElement.hidden=!show
+  const cost=growthTotal(db,id,kind,+start.value,+end.value,show&&paid.checked,motif.value)
+  $('[data-total-growth]',root).textContent=cost.summary
+  $('[data-explain]',root).textContent=cost.note
+  body.replaceChildren()
+  for(const [key,n] of cost.rows){
+   const tr=add(body,'tr'),td=add(tr,'th'),box=add(td,'div',null,'hg-kit')
+   td.scope='row'
+   const img=add(box,'img',null,'hg-object')
+   img.alt='';img.src='assets/h-'+key+'.webp';img.width=img.height=48
+   add(box,'span',db.items[key])
+   add(tr,'td',n.toLocaleString('ru-RU'),'hg-qty')
+   const source=db.mats[key],a=add(add(tr,'td'),'a',source.place+' ↗','hg-place')
+   a.href=source.url;a.target='_blank';a.rel='noopener noreferrer'
+  }
+ }
+ function opts(field,values,pick){
+   field.replaceChildren()
+   for(const n of values)add(field,'option',String(n)).value=n
+   field.value=String(values.includes(pick)?pick:values.at(-1))
+ }
+ function bounds(){
+   paid.checked=false
+   opts(end,range.filter(n=>n>+start.value),+end.value);recalc()
+ }
+ function choose(key){
+  kind=key
+  for(const b of $$('[data-kind]',root))b.setAttribute('aria-pressed',String(b.dataset.kind===kind))
+  start.parentElement.hidden=end.parentElement.hidden=kind==='all'
+  motif.parentElement.hidden=kind!=='weapon'
+  range=kind==='weapon'?[1,40,60,80]:kind==='method'?[1,2,3,4,5,6,7,8,9,10]:[1,20,30,40,50,60,70,80]
+  opts(start,range.slice(0,-1),1);end.replaceChildren();bounds()
+ }
+ for(const b of $$('[data-kind]',root))b.onclick=()=>choose(b.dataset.kind)
+ start.onchange=bounds;end.onchange=paid.onchange=motif.onchange=recalc
+ choose(kind)
+}
+
 const clean=s=>s.toLowerCase().replaceAll('ё','е').replace(/[^a-zа-я0-9/]+/gi,' ').trim()
 function lookup(s){
  const terms=clean(s).split(' ').filter(x=>x.length>1&& !['на','не','по','из','где','как','что','без','кто','при','для','мой','уже','это','после','найти','меня','или','мне','когда'].includes(x))
@@ -664,10 +782,13 @@ function lookup(s){
  const exact=data.docs.find(d=>clean(d.title)===qnorm)
  const gearIndex=data.thresholds.findIndex(([title])=>clean(title)===qnorm)
  if(gearIndex!==-1)return [{slug:'artifacts',label:'Проверить комплект «'+data.thresholds[gearIndex][0]+'»',anchor:'kit-'+data.kitKeys[gearIndex],score:100}]
- if(page!=='tools'&&/(?:^| )(?:сборк|билд|оружи|мотив|инсигни|артефакт|арты|экипировк|что надеть)/.test(qnorm)){
+ if(page!=='tools'&&/(?:^| )(?:прокач|материал|фарм|отряд|команд|метод|сборк|билд|оружи|мотив|инсигни|артефакт|арты|экипировк|что надеть)/.test(qnorm)){
    const names={bentham:'б[еэ]нтам',detective:'детектив',cinderella:'золушк',firto:'фирто',lorin:'лорин',cordelia:'кордели',tinsley:'тинсли',susan:'сьюз[еа]н',feys:'ф[еэ]й',cynthia:'синти',rose:'ал[а-я]+ роз'}
    const slug=Object.keys(names).find(id=>new RegExp('(?:^| )(?:'+names[id]+'|'+id+')[а-я]*(?: |$)').test(qnorm))
-   if(slug)return [{slug,label:data.docs.find(d=>d.slug===slug).title.split(' – ')[0]+' · Сборка героя',anchor:'build',score:100}]
+   if(slug){
+    const anchor=/прокач|материал|метод|фарм/.test(qnorm)?'growth':/отряд|команд/.test(qnorm)?'teams':'build'
+    return [{slug,label:data.docs.find(h=>h.slug===slug).title.split(' – ')[0]+' · '+({growth:'Прокачка',teams:'Отряды',build:'Сборка героя'})[anchor],anchor,score:100}]
+   }
  }
  const intents=[
   [/^(?:алый гамбит|гамбит|scarlet gambit)$/,'gambit',''],
@@ -807,7 +928,7 @@ function paint(){
   if(el.dataset.nav===selected)el.setAttribute('aria-current','page')
   else el.removeAttribute('aria-current')
  }
- menu(false);badges();tracker();tiles();stages();plates();attachChecks();picker();codes();planner();calculators();fieldwork();feedback();searching()
+ menu(false);badges();tracker();tiles();stages();plates();attachChecks();picker();codes();planner();calculators();fieldwork();setupHeroes();feedback();searching()
  for(const d of $$('.toc details'))d.open=innerWidth>850
  for(const a of $$('a[href^="https:"]',document)){a.target='_blank';a.rel='noopener noreferrer'}
 }
@@ -815,6 +936,15 @@ function anchor(id){
  if(!id)return
  const target=document.getElementById(id)
  if(!target)return
+ const hero=target.closest('[data-hero]')
+ if(hero&&target.closest('[data-pane]')){
+  selectHeroPane(hero,target)
+  if(target.matches('[data-pane]')||target.parentElement?.id==='teams'&&target.tagName==='SPAN'){
+   const nav=$('.hg-nav',hero)
+   if(Math.abs(nav.getBoundingClientRect().top-12)>3)nav.scrollIntoView({block:'start'})
+   return
+  }
+ }
  for(let n=target;n;n=n.parentElement)if(n.tagName==='DETAILS')n.open=true
  target.revealLock?.()
  if(target.dataset.filter)target.click()
@@ -854,6 +984,7 @@ function route(){
   paint();window.scrollTo(0,0)
  }
  if(fragment)anchor(fragment)
+ else if($('[data-hero]'))selectHeroPane($('[data-hero]'),null)
 }
 function go(link,ev){
  if(!local&&link.hash&&link.href===location.href){ev.preventDefault();anchor(link.hash.slice(1));return}
