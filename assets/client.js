@@ -770,14 +770,7 @@ function setupHeroes(){
   for(const b of buttons)b.onclick=()=>set(b.dataset.choice)
   set('0')
  }
- const swap=$('[data-look]',root)
- if(swap)swap.onclick=()=>{
-  const alt=swap.getAttribute('aria-pressed')!=='true'
-  swap.setAttribute('aria-pressed',String(alt))
-  const zoom=$('[data-zoom]',root),img=$('img',zoom)
-  img.src=zoom.dataset.zoom='assets/full-detective'+(alt?'-m':'')+'.webp'
-  img.alt='Детектив · '+(alt?'мужской':'женский')+' образ · Silver Palace'
- }
+ setupPainting(root)
  const id=root.dataset.hero,db=data.inventory,body=$('[data-supplies]',root)
  const start=$('[data-cur] select',root),end=$('[data-end] select',root),paid=$('[data-break] input',root),motif=$('[data-motif] select',root)
  let kind='level',range=[]
@@ -820,6 +813,52 @@ function setupHeroes(){
  for(const b of $$('[data-kind]',root))b.onclick=()=>choose(b.dataset.kind)
  start.onchange=bounds;end.onchange=paid.onchange=motif.onchange=recalc
  choose(kind)
+}
+
+function setupPainting(root){
+ const swap=$('[data-look]',root), scene=$('.hg-place-art img',root)
+ const box=$('.hg-dialog',root), pane=$('.hg-window',box), original=$('.hg-reference',box)
+ const full=$('img',original), zoom=$('[data-magnify]',box)
+ const controls=$$('[data-view]',box)
+ const defaultY=root.style.getPropertyValue('--center'),defaultX=root.style.getPropertyValue('--focus')
+ const path=original.dataset.original
+ function focusArt(){
+  const center=parseFloat(root.style.getPropertyValue('--focus'))/100
+  pane.scrollLeft=pane.scrollWidth*center-pane.clientWidth/2
+  pane.scrollTop=(pane.scrollHeight-pane.clientHeight)/2
+ }
+ function magnify(wide){
+  zoom.setAttribute('aria-pressed',String(wide))
+  zoom.textContent=wide?'Целиком':'Увеличить'
+  pane.classList.toggle('is-large',wide)
+  if(box.open)focusArt()
+ }
+ function view(mode){
+  const showOriginal=mode==='original'
+  pane.hidden=showOriginal;zoom.hidden=showOriginal;original.hidden=!showOriginal
+  for(const b of controls)b.setAttribute('aria-pressed',String(mode===b.dataset.view))
+  if(showOriginal){
+   full.src=original.dataset.original
+   full.alt=scene.alt.split(' · ')[0]+' · галерея Silver Palace'
+  }
+  $('.hg-credit',box).textContent=showOriginal?'Официальная галерея Silver Palace':'Иллюстрация Бюро Воробья · ImageGen'
+  magnify(false)
+ }
+ if(swap)swap.onclick=()=>{
+  const alt=swap.getAttribute('aria-pressed')!=='true'
+  swap.setAttribute('aria-pressed',String(alt))
+  root.style.setProperty('--center',alt?'-'+swap.dataset.altY+'%':defaultY)
+  root.style.setProperty('--focus',alt?swap.dataset.altX+'%':defaultX)
+  original.dataset.original=alt?'assets/full-detective-m.webp':path
+  scene.alt='Детектив · '+(alt?'мужской':'женский')+' образ · Иллюстрация Бюро Воробья'
+  $('.hg-pan img',box).alt=scene.alt
+ }
+ for(const b of controls)b.onclick=()=>view(b.dataset.view)
+ zoom.onclick=()=>magnify(zoom.getAttribute('aria-pressed')!=='true')
+ $('.hg-enlarge',root).onclick=()=>{view('scene');box.showModal()}
+ $('[data-dismiss]',box).onclick=()=>box.close()
+ box.onclick=e=>{if(e.target===box)box.close()}
+ box.onclose=()=>magnify(false)
 }
 
 const clean=s=>s.toLowerCase().replaceAll('ё','е').replace(/[^a-zа-я0-9/]+/gi,' ').trim()
