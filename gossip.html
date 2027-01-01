@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-KUWcCST4pyp3f2XMl77SM7npr/FOh220SI7NCK1yBqo='; style-src 'unsafe-inline'; frame-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-3iyv7yiaegaDFgLFifkz8+8VE53kTQKBo4lamEcXMHI='; style-src 'unsafe-inline'; frame-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="canonical" href="https://silverpalace-1454c9.gitlab.io/gossip.html">
 
 <meta property="og:locale" content="ru_RU">
@@ -24,6 +24,17 @@
 </main><script>(function () {
   var to = new URL('https://silverpalace-1454c9.gitlab.io/gossip.html');
   var source = new URLSearchParams(location.search).get('utm_source');
+  if (!source && document.referrer) {
+    try {
+      var from = new URL(document.referrer);
+      if (from.protocol === 'https:') {
+        var host = from.hostname;
+        if (/(^|[.])vk[.](ru|com)$/.test(host)) source = 'vk';
+        else if (host === 't.me' || host === 'web.telegram.org') source = 'tg';
+        else if (/(^|[.])max[.]ru$/.test(host)) source = 'max';
+      }
+    } catch (ignore) {}
+  }
   if (['vk','tg','telegram','max','google','yandex'].indexOf(source) !== -1) to.searchParams.set('utm_source', source);
   if (!to.hash && /^#[a-zA-Z0-9_-]{1,100}$/.test(location.hash)) to.hash = location.hash;
   document.getElementById('go').href = to.href;
